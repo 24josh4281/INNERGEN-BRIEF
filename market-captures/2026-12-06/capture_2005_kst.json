@@ -1,0 +1,160 @@
+{
+ "captured_at_utc": "2026-12-06T11:05:33Z",
+ "markets": {
+  "NZU": {
+   "status": "OK",
+   "url": "https://www.emstradepoint.co.nz/",
+   "source_text": "Carbon Units – CP-NZU | 05 Dec 2026 | ECMI (Monthly Price Index) | $ | 49.78 | NZU | - | 0.0 | % | High | $ | 49.78",
+   "trade_date": "2026-12-05",
+   "value": 49.78,
+   "percent_change": 0,
+   "basis": "DAILY_INDEX",
+   "ecqi": 50.16,
+   "last_trade_no_date": 47.5,
+   "sha256": "75565ef9901d5ed3c26d98f3b09c2a2671740b121a45ba0801e5cc879228ead7"
+  },
+  "ACCU": {
+   "status": "FAILED",
+   "url": "https://coremarkets.co/resources/market-prices",
+   "source_text": "unparsed: Prices last updated end of day 03/12/2026 | Last close | A$37.70 | ▼ -0.3%",
+   "trade_date": null,
+   "value": null,
+   "percent_change": null,
+   "basis": "SPOT_CLOSE",
+   "sha256": "a9008e010595832154d4e0c597cfc8beb59c68df7162c68bbc2cfc9205ffcec0"
+  },
+  "EUA": {
+   "status": "FAILED",
+   "url": "https://www.ice.com/products/197/EUA-Futures/data?marketId=8997105",
+   "source_text": "price table not rendered; blocked hosts: static.ice.com",
+   "trade_date": null,
+   "value": null,
+   "percent_change": null,
+   "basis": "FUTURES_LAST_TRADE",
+   "sha256": "4a952e3d4e96b7de98f5da6edea8d1ed4f7b223302f6af94f3a0eac64e42d156"
+  },
+  "UKA": {
+   "status": "FAILED",
+   "url": "https://www.ice.com/products/80216150/UKA-Futures/data?marketId=7599535",
+   "source_text": "price table not rendered; blocked hosts: static.ice.com",
+   "trade_date": null,
+   "value": null,
+   "percent_change": null,
+   "basis": "FUTURES_LAST_TRADE",
+   "sha256": "4a952e3d4e96b7de98f5da6edea8d1ed4f7b223302f6af94f3a0eac64e42d156"
+  },
+  "EUA_INVESTING": {
+   "status": "OK",
+   "url": "https://www.investing.com/commodities/carbon-emissions-historical-data",
+   "source_text": "| Dec 04, 2026 | 84.01 | 84.98 | 84.98 | 83.67 | 22.93K | -1.56% |\n| Dec 03, 2026 | 85.34 | 84.34 | 85.42 | 83.77 | 25.83K | +1.19% |\n| Dec 02, 2026 | 84.34 | 82.99 | 84.56 | 82.77 | 18.75K | +1.84% |\n| Dec 01, 2026 | 82.82 | 83.70 | 84.85 | 82.66 | 36.18K | -1.48% |\n| Nov 30, 2026 | 84.06 | 84.85 | 85.68 | 83.48 | 30.90K | -0.61% |\n| Nov 27, 2026 | 84.58 | 84.49 | 85.74 | 84.20 | 33.70K | +0.51% |\n| Nov 26, 2026 | 84.15 | 82.34 | 84.63 | 82.09 | 36.83K | +2.38% |\n| Nov 25, 2026 | 82.19 | 82.66 | 83.69 | 81.62 | 28.17K | -0.81% |\n| Nov 24, 2026 | 82.86 | 83.75 | 83.75 | 81.18 | 33.41K | -1.06%",
+   "trade_date": "2026-12-04",
+   "value": 84.01,
+   "percent_change": -1.56,
+   "basis": "FUTURES_SETTLEMENT",
+   "note": "curl 403; rows read via WebFetch",
+   "sha256": "e81ed6c261d7db465037efabd437d356459aaeacc255c7693a78470447c23b5b"
+  }
+ },
+ "investing_eua_rows": [
+  {
+   "trade_date": "2026-12-04",
+   "price": "84.01",
+   "open": "84.98",
+   "high": "84.98",
+   "low": "83.67",
+   "vol": "22.93K",
+   "change_pct": "-1.56%",
+   "basis": "FUTURES_SETTLEMENT"
+  },
+  {
+   "trade_date": "2026-12-03",
+   "price": "85.34",
+   "open": "84.34",
+   "high": "85.42",
+   "low": "83.77",
+   "vol": "25.83K",
+   "change_pct": "+1.19%",
+   "basis": "FUTURES_SETTLEMENT"
+  },
+  {
+   "trade_date": "2026-12-02",
+   "price": "84.34",
+   "open": "82.99",
+   "high": "84.56",
+   "low": "82.77",
+   "vol": "18.75K",
+   "change_pct": "+1.84%",
+   "basis": "FUTURES_SETTLEMENT"
+  },
+  {
+   "trade_date": "2026-12-01",
+   "price": "82.82",
+   "open": "83.70",
+   "high": "84.85",
+   "low": "82.66",
+   "vol": "36.18K",
+   "change_pct": "-1.48%",
+   "basis": "FUTURES_SETTLEMENT"
+  },
+  {
+   "trade_date": "2026-11-30",
+   "price": "84.06",
+   "open": "84.85",
+   "high": "85.68",
+   "low": "83.48",
+   "vol": "30.90K",
+   "change_pct": "-0.61%",
+   "basis": "FUTURES_SETTLEMENT"
+  },
+  {
+   "trade_date": "2026-11-27",
+   "price": "84.58",
+   "open": "84.49",
+   "high": "85.74",
+   "low": "84.20",
+   "vol": "33.70K",
+   "change_pct": "+0.51%",
+   "basis": "FUTURES_SETTLEMENT"
+  },
+  {
+   "trade_date": "2026-11-26",
+   "price": "84.15",
+   "open": "82.34",
+   "high": "84.63",
+   "low": "82.09",
+   "vol": "36.83K",
+   "change_pct": "+2.38%",
+   "basis": "FUTURES_SETTLEMENT"
+  },
+  {
+   "trade_date": "2026-11-25",
+   "price": "82.19",
+   "open": "82.66",
+   "high": "83.69",
+   "low": "81.62",
+   "vol": "28.17K",
+   "change_pct": "-0.81%",
+   "basis": "FUTURES_SETTLEMENT"
+  },
+  {
+   "trade_date": "2026-11-24",
+   "price": "82.86",
+   "open": "83.75",
+   "high": "83.75",
+   "low": "81.18",
+   "vol": "33.41K",
+   "change_pct": "-1.06%",
+   "basis": "FUTURES_SETTLEMENT"
+  },
+  {
+   "trade_date": "2026-11-23",
+   "price": "83.75",
+   "open": "81.50",
+   "high": "84.27",
+   "low": "81.42",
+   "vol": "31.61K",
+   "change_pct": "+3.06%",
+   "basis": "FUTURES_SETTLEMENT"
+  }
+ ]
+}
