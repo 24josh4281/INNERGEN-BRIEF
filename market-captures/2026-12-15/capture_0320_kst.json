@@ -1,0 +1,64 @@
+{
+ "captured_at_utc": "2026-12-14T18:20:40Z",
+ "markets": {
+  "NZU": {
+   "status": "OK",
+   "url": "https://www.emstradepoint.co.nz/",
+   "source_text": "Carbon Units – CP-NZU | 14 Dec 2026 | ECMI (Monthly Price Index) | $ | 49.26 | NZU | ▼ | 0.04 | % | High | $ | 49.80",
+   "trade_date": "2026-12-14",
+   "value": 49.26,
+   "percent_change": -0.04,
+   "basis": "DAILY_INDEX",
+   "ecqi": 50.35,
+   "last_trade_no_date": 49,
+   "sha256": "a663783424b56b5b08dc3f6df5d09c1aaf2978cf13fb7ea18fb5331f713024db"
+  },
+  "ACCU": {
+   "status": "OK",
+   "url": "https://coremarkets.co/resources/market-prices",
+   "source_text": "Prices last updated end of day 11/12/2026 | Last close | A$37.85 | ▼ -0.3%",
+   "trade_date": "2026-12-11",
+   "value": 37.85,
+   "percent_change": -0.3,
+   "basis": "SPOT_CLOSE",
+   "sha256": "c178d0d35212c992c0fa4cfef62c65c61482a713a1a29f75e6fdbb3b83265dfd"
+  },
+  "EUA": {
+   "status": "OK",
+   "url": "https://www.ice.com/products/197/EUA-Futures/data?marketId=8997105",
+   "source_text": "CONTRACT | LAST | TIME(GMT) | % CHANGE | VOLUME\nDEC26 | 79.790 | 12/14/2026 4:56 PM | -2.671 | 6177",
+   "contract": "DEC26",
+   "trade_date": "2026-12-14",
+   "time_gmt": "12/14/2026 4:56 PM",
+   "value": 79.79,
+   "percent_change": -2.671,
+   "volume": 6177,
+   "basis": "FUTURES_LAST_TRADE",
+   "sha256": "f6ffffab7c611ad44b07f2cf1608db685396334902f4e0c5309053491ba8095f"
+  },
+  "UKA": {
+   "status": "OK",
+   "url": "https://www.ice.com/products/80216150/UKA-Futures/data?marketId=7599535",
+   "source_text": "CONTRACT | LAST | TIME(GMT) | % CHANGE | VOLUME\nDEC26 | 59.220 | 12/14/2026 4:53 PM | -2.551 | 472",
+   "contract": "DEC26",
+   "trade_date": "2026-12-14",
+   "time_gmt": "12/14/2026 4:53 PM",
+   "value": 59.22,
+   "percent_change": -2.551,
+   "volume": 472,
+   "basis": "FUTURES_LAST_TRADE",
+   "sha256": "0158a8384b7d1336422d0cce9895562366b36353dbed5a7f7364067c7d4f23fa"
+  },
+  "EUA_INVESTING": {
+   "status": "FAILED",
+   "url": "https://www.investing.com/commodities/carbon-emissions-historical-data",
+   "source_text": "NEEDS_WEBFETCH: Command failed: curl -sSL --fail -m 40 -A Mozilla/5.0 https://www.investing.com/commodities/carbon-emissions-historical-",
+   "trade_date": null,
+   "value": null,
+   "percent_change": null,
+   "basis": "FUTURES_SETTLEMENT",
+   "sha256": "990c1e32e424553bed193bab2173c27e562ccb3f40cc05d1d0b885d9cb837624"
+  }
+ },
+ "investing_eua_rows": []
+}
