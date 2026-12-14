@@ -69,13 +69,21 @@ function parseACCU(lines) {
   if (i < 0) return failed(URLS.ACCU, 'SPOT_CLOSE', 'update-date line not found');
   const blk = lines.slice(i, i + 4);
   const dm = blk[0].match(/(\d{2})\/(\d{2})\/(\d{4})/);
-  const vm = blk.join(' ').match(/Last close A\$([\d.,]+)\s*([▲▼])?\s*([\d.]+)%/);
+  // The change is shown as "▲ 0.3%", "▼ -0.3%", "-0.30%" or just "-", so the price is read on its own.
+  const vm = blk.join(' ').match(/Last close A\$([\d.,]+)(?:\s*([▲▼])?\s*([+-]?[\d.]+)%)?/);
   if (!dm || !vm) return failed(URLS.ACCU, 'SPOT_CLOSE', 'unparsed: ' + blk.join(' | '));
   return {
     status: 'OK', url: URLS.ACCU, source_text: blk.join(' | '), trade_date: `${dm[3]}-${dm[2]}-${dm[1]}`,
-    value: num(vm[1]), percent_change: (vm[2] === '▼' ? -1 : 1) * Number(vm[3]), basis: 'SPOT_CLOSE',
+    value: num(vm[1]), percent_change: vm[3] == null ? null : vm[2] === '▼' ? -Math.abs(Number(vm[3])) : Number(vm[3]), basis: 'SPOT_CLOSE',
   };
 }
+
+// December contract per trade date. DEC26 trades for the last time on 2026-12-14, then its row leaves the ICE table.
+// DEC27 is only recorded here; the dashboard uses it after the owner approves the switch.
+const ICE_CONTRACTS = [
+  { row: 'DEC26', re: /^dec ?26$/i, from: '2000-01-01', to: '2026-12-14' },
+  { row: 'DEC27', re: /^dec ?27$/i, from: '2026-12-15', to: '2027-12-20' },
+];
 
 // ICE pages render the price table with JavaScript, so a real browser is needed.
 // Requires static.ice.com to be allowed by the environment network policy.
@@ -93,22 +101,27 @@ async function iceRows(browser, url) {
 function parseICE(name, res) {
   const url = URLS[name];
   const hi = res.rows.findIndex((r) => r.some((c) => /^last$/i.test(c)));
-  const row = res.rows.find((r) => /^dec ?26$/i.test((r[0] || '').replace(/\s+/g, ' ')));
-  if (hi < 0 || !row) {
-    const why = res.blocked.size ? `price table not rendered; blocked hosts: ${[...res.blocked].join(', ')}` : 'DEC26 row not found';
-    return failed(url, 'FUTURES_LAST_TRADE', why);
-  }
+  const why = (text) => failed(url, 'FUTURES_LAST_TRADE', res.blocked.size ? `price table not rendered; blocked hosts: ${[...res.blocked].join(', ')}` : text);
+  if (hi < 0) return why('price table not found');
   const head = res.rows[hi];
-  const col = (re) => { const k = head.findIndex((h) => re.test(h)); return k < 0 ? null : row[k]; };
-  const time = col(/time/i) || '';
-  const dm = time.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  const src = head.join(' | ') + '\n' + row.join(' | ');
-  if (!dm) return { ...failed(url, 'FUTURES_LAST_TRADE', 'no date in row: ' + src.slice(0, 500)) };
-  return {
-    status: 'OK', url, source_text: src.slice(0, 600), trade_date: `${dm[3]}-${pad(dm[1])}-${pad(dm[2])}`,
-    time_gmt: time, value: num(col(/^last$/i)), percent_change: num(col(/%/)), volume: num(col(/vol/i)),
-    basis: 'FUTURES_LAST_TRADE',
-  };
+  const seen = [];
+  for (const c of ICE_CONTRACTS) {
+    const row = res.rows.find((r) => c.re.test((r[0] || '').replace(/\s+/g, ' ')));
+    if (!row) { seen.push(`${c.row} row not found`); continue; }
+    const col = (re) => { const k = head.findIndex((h) => re.test(h)); return k < 0 ? null : row[k]; };
+    const time = col(/time/i) || '';
+    const dm = time.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+    const src = head.join(' | ') + '\n' + row.join(' | ');
+    const day = dm && `${dm[3]}-${pad(dm[1])}-${pad(dm[2])}`;
+    // A row whose date is outside its contract's range (DEC27 before the roll) is not the front December contract.
+    if (!day || day < c.from || day > c.to) { seen.push(`${c.row}: ${day ? 'date ' + day + ' outside ' + c.from + '~' + c.to : 'no date in row'}`); continue; }
+    return {
+      status: 'OK', url, source_text: src.slice(0, 600), contract: c.row, trade_date: day,
+      time_gmt: time, value: num(col(/^last$/i)), percent_change: num(col(/%/)), volume: num(col(/vol/i)),
+      basis: 'FUTURES_LAST_TRADE',
+    };
+  }
+  return why(seen.join('; '));
 }
 
 // Investing rows from any text containing lines like "Nov 06, 2026 | 86.55 | 89.12 | 89.13 | 86.25 | 31.31K | -2.70%".
@@ -119,6 +132,8 @@ function parseInvestingText(text) {
     if (m && MON[m[1].toLowerCase()]) rows.push({
       trade_date: `${m[3]}-${pad(MON[m[1].toLowerCase()])}-${m[2]}`, price: m[4], open: m[5], high: m[6], low: m[7],
       vol: m[8], change_pct: m[9], basis: 'FUTURES_SETTLEMENT', _line: l.trim(),
+      // The page rolls from CFI2Z6 to the next contract without saying so in the rows; later days stay unlabelled.
+      contract: `${m[3]}-${pad(MON[m[1].toLowerCase()])}-${m[2]}` <= '2026-12-14' ? 'Dec-26' : null,
     });
   }
   return rows.slice(0, 10);
@@ -169,7 +184,14 @@ async function main() {
   try {
     browser = await require('playwright').chromium.launch();
     for (const k of ['EUA', 'UKA']) {
-      try { doc.markets[k] = parseICE(k, await iceRows(browser, URLS[k])); } catch (e) { doc.markets[k] = failed(URLS[k], 'FUTURES_LAST_TRADE', 'browser error: ' + e.message.slice(0, 200)); }
+      try {
+        doc.markets[k] = parseICE(k, await iceRows(browser, URLS[k]));
+        // marketId points at one expiry; once it has expired the product's default table still lists the rest.
+        if (doc.markets[k].status !== 'OK' && !/blocked hosts/.test(doc.markets[k].source_text)) {
+          URLS[k] = URLS[k].replace(/\?.*$/, '');
+          doc.markets[k] = parseICE(k, await iceRows(browser, URLS[k]));
+        }
+      } catch (e) { doc.markets[k] = failed(URLS[k], 'FUTURES_LAST_TRADE', 'browser error: ' + e.message.slice(0, 200)); }
     }
   } catch (e) {
     for (const k of ['EUA', 'UKA']) doc.markets[k] = failed(URLS[k], 'FUTURES_LAST_TRADE', 'browser launch failed: ' + e.message.slice(0, 200));
@@ -189,4 +211,5 @@ async function main() {
   console.log(path.relative(ROOT, file) + '\n' + summary(doc));
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
+module.exports = { parseACCU, parseICE, parseInvestingText };
