@@ -19,7 +19,9 @@ const CLOSED = {
   NZU: ['2026-12-25', '2026-12-28', '2027-01-01'], ACCU: ['2026-12-25', '2026-12-28', '2027-01-01'],
 };
 const CALENDAR_UNTIL = '2026-12-31'; // reviewed holiday dates end here
+// Owner's decision 2026-12-14: Dec-27 is shown from trade date 2027-01-01, so EUA and UKA stay at the last Dec-26 day until then.
 const DEC26_LAST = '2026-12-14';
+const DEC27_FROM = '2027-01-01';
 
 const arg = (k) => { const i = process.argv.indexOf(k); return i < 0 ? null : process.argv[i + 1]; };
 const kst = arg('--now') ? new Date(arg('--now') + ':00Z') : new Date(Date.now() + 9 * 3600e3); // UTC fields hold KST
@@ -73,19 +75,18 @@ function main() {
       const have = { KAU: new Set(feed.kau.map((r) => r[0])) };
       for (const [m, v] of Object.entries(feed.ovs)) have[m] = new Set(v.daily.map((r) => r[0]));
       const cap = captured();
-      const rolled = feed.ledger.some((r) => /Dec-27/.test(r[2]));
       console.log(`page built ${built}`);
       for (const m of Object.keys(LAG)) {
         const want = expected(m);
         const last = [...(have[m] || [])].sort().pop() || 'none';
-        const ok = last >= want;
-        let note = '';
+        const gap = (m === 'EUA' || m === 'UKA') && want > DEC26_LAST && want < DEC27_FROM;
+        const ok = last >= (gap ? DEC26_LAST : want);
+        let note = gap ? ` - planned: Dec-27 is shown from ${DEC27_FROM}` : '';
         if (!ok) {
-          if ((m === 'EUA' || m === 'UKA') && want > DEC26_LAST && !rolled) note = ' - Dec-27 contract waits for the owner\'s approval';
-          else {
-            note = cap[m] && cap[m].has(want) ? ' - collected in the cloud, not published' : ' - not on the page';
-            problems.push(`${m} ${want}${cap[m] && cap[m].has(want) ? '(수집됨, 미게시)' : ''} 마지막 ${last}`);
-          }
+          const day = gap ? DEC26_LAST : want;
+          const held = cap[m] && cap[m].has(day);
+          note = held ? ' - collected in the cloud, not published' : ' - not on the page';
+          problems.push(`${m} ${day}${held ? '(수집됨, 미게시)' : ''} 마지막 ${last}`);
         }
         console.log(`${ok ? 'OK  ' : 'MISS'} ${m}: expected ${want}, page ${last}${note}`);
       }
