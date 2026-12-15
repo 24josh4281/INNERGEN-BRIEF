@@ -4,6 +4,7 @@
 //   node scripts/capture.cjs                     -> writes market-captures/<KST date>/capture_<HHMM>_kst.json
 //   node scripts/capture.cjs --add-investing F   -> parses a markdown/text table in file F (Investing rows
 //                                                   obtained with WebFetch) into the latest capture file
+//   node scripts/capture.cjs --check-nzu         -> last settlement day held vs expected ("ALERT: ..." when one is missed)
 // Never guesses: anything that cannot be read with a date is recorded as FAILED with a reason.
 'use strict';
 const fs = require('fs');
@@ -17,6 +18,10 @@ const URLS = {
   UKA: 'https://www.ice.com/products/80216150/UKA-Futures/data?marketId=7599535',
   NZU: 'https://www.emstradepoint.co.nz/',
   ACCU: 'https://coremarkets.co/resources/market-prices',
+  // Marex/Neon Carbon daily NZU settlement: PF Olsen shows it; Carbon Trader repeats it in an open JSON API
+  // ("can be called from any website, script or spreadsheet"), usually one business day later.
+  PF: 'https://nz.pfolsen.com/carbon-data.html',
+  CT: 'https://api.carbontrader.nz/market-pulse/daily-close',
   INV: 'https://www.investing.com/commodities/carbon-emissions-historical-data',
 };
 const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
@@ -32,9 +37,9 @@ function kstNow() {
 }
 
 // Plain fetch through the environment proxy, then strip tags to visible text lines.
+const curlRaw = (url) => execFileSync('curl', ['-sSL', '--fail', '-m', '40', '-A', 'Mozilla/5.0', url], { encoding: 'utf8', maxBuffer: 20e6 });
 function curlText(url) {
-  const html = execFileSync('curl', ['-sSL', '--fail', '-m', '40', '-A', 'Mozilla/5.0', url], { encoding: 'utf8', maxBuffer: 20e6 });
-  return html
+  return curlRaw(url)
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, '')
     .replace(/<[^>]+>/g, '\n')
     .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(+d))
@@ -62,6 +67,47 @@ function parseNZU(lines) {
   const ti = lines.findIndex((l, k) => l === 'Last trade' && /\$\/NZU/.test(lines[k + 1] || ''));
   if (ti > 0) out.last_trade_no_date = num(lines[ti + 2]);
   return out;
+}
+
+// Neither page keeps a history, so a day nobody captured is lost for good.
+function parsePF(lines) {
+  const text = lines.join(' ').replace(/\s+/g, ' ');
+  const m = text.match(/SPOT:NZUs\s+([\d.]+)\s.{0,200}?Last updated ([A-Z][a-z]+) (\d{1,2}), (\d{4}) by Marex via Neon Carbon/);
+  if (!m || !/\(NZU\) SETTLEMENT PRICE/i.test(text)) return failed(URLS.PF, 'DAILY_SETTLEMENT', 'settlement box not found');
+  return { status: 'OK', url: URLS.PF, source_text: m[0].slice(0, 600),
+    trade_date: `${m[4]}-${pad(MON[m[2].slice(0, 3).toLowerCase()])}-${pad(m[3])}`, value: num(m[1]), percent_change: null, basis: 'DAILY_SETTLEMENT' };
+}
+
+function parseCT(body) {
+  const r = JSON.parse(body).reference || {};
+  const d = String(r.asOf).match(/^([A-Z][a-z]+) (\d{1,2}), (\d{4})$/);
+  if (!/Marex\/Neon Carbon daily NZU settlement/.test(String(r.source)) || r.currency !== 'NZD' || !d || !Number.isInteger(r.pricePerNzuCents)) {
+    return failed(URLS.CT, 'DAILY_SETTLEMENT', 'reference is not a dated Marex/Neon settlement: ' + JSON.stringify(r).slice(0, 300));
+  }
+  return { status: 'OK', url: URLS.CT, source_text: JSON.stringify(r).slice(0, 600),
+    trade_date: `${d[3]}-${pad(MON[d[1].slice(0, 3).toLowerCase()])}-${pad(d[2])}`, value: r.pricePerNzuCents / 100, percent_change: null, basis: 'DAILY_SETTLEMENT' };
+}
+
+// Latest settlement day in the repository against the day that must be there by 12 KST (the previous NZ business day).
+const NZ_CLOSED = ['2026-12-25', '2026-12-28', '2027-01-01', '2027-01-04', '2027-02-08', '2027-03-26', '2027-03-29',
+  '2027-04-26', '2027-06-07', '2027-06-25', '2027-10-25', '2027-12-27', '2027-12-28'];
+function checkNZU(now, root = ROOT) {
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const day = new Date(now); const hour = now.getUTCHours(); // UTC fields hold KST
+  do { day.setUTCDate(day.getUTCDate() - 1); } while ([0, 6].includes(day.getUTCDay()) || NZ_CLOSED.includes(iso(day)));
+  const held = new Set();
+  const dir = path.join(root, 'market-captures');
+  for (const d of fs.readdirSync(dir).filter((x) => /^\d{4}-\d\d-\d\d$/.test(x)).sort().slice(-14)) {
+    for (const f of fs.readdirSync(path.join(dir, d)).filter((x) => /^capture_.*\.json$/.test(x))) {
+      let doc; try { doc = JSON.parse(fs.readFileSync(path.join(dir, d, f), 'utf8')); } catch { continue; }
+      for (const k of ['NZU_PF', 'NZU_CT']) { const m = (doc.markets || {})[k]; if (m && m.status === 'OK') held.add(m.trade_date); }
+    }
+  }
+  const last = [...held].sort().pop() || 'none';
+  const want = iso(day);
+  if (held.size && last >= want) return `NZU settlement OK: ${last}`;
+  const line = `뉴질랜드 정산가 ${want} 미수집(마지막 ${last}). PF Olsen은 지난 값을 남기지 않으니 오늘 안에 확인 필요`;
+  return hour >= 12 && hour < 17 ? 'ALERT: ' + line : `BEHIND NZU settlement: expected ${want}, held ${last}`;
 }
 
 function parseACCU(lines) {
@@ -161,6 +207,7 @@ function summary(doc) {
 
 async function main() {
   const args = process.argv.slice(2);
+  if (args[0] === '--check-nzu') { console.log(checkNZU(new Date(Date.now() + 9 * 3600e3))); return; }
   if (args[0] === '--add-investing') {
     const { date } = kstNow();
     const dir = path.join(ROOT, 'market-captures', date);
@@ -178,6 +225,10 @@ async function main() {
 
   for (const [k, parse] of [['NZU', parseNZU], ['ACCU', parseACCU]]) {
     try { doc.markets[k] = parse(curlText(URLS[k])); } catch (e) { doc.markets[k] = failed(URLS[k], k === 'NZU' ? 'DAILY_INDEX' : 'SPOT_CLOSE', 'fetch error: ' + e.message.slice(0, 200)); }
+  }
+
+  for (const [k, get] of [['NZU_PF', () => parsePF(curlText(URLS.PF))], ['NZU_CT', () => parseCT(curlRaw(URLS.CT))]]) {
+    try { doc.markets[k] = get(); } catch (e) { doc.markets[k] = failed(URLS[k.slice(4)], 'DAILY_SETTLEMENT', 'fetch error: ' + e.message.slice(0, 200)); }
   }
 
   let browser;
@@ -212,4 +263,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
-module.exports = { parseACCU, parseICE, parseInvestingText };
+module.exports = { parseACCU, parseICE, parseInvestingText, parsePF, parseCT, checkNZU };
